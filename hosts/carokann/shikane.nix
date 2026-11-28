@@ -2,6 +2,11 @@
   config,
   ...
 }:
+let
+  hmCfg = config.home-manager.users."${config.vars.username}";
+  dms = "${hmCfg.programs.dank-material-shell.package}/bin/dms";
+  setDnd = fn: "for i in $(seq 30); do ${dms} ipc call notifications ${fn} && break; sleep 1; done";
+in
 {
   home-manager.users."${config.vars.username}".services.shikane = {
     enable = true;
@@ -28,12 +33,14 @@
         [
           {
             name = "laptop-only";
+            exec = [ (setDnd "disableDoNotDisturb") ];
             output = [ laptopOutput ];
           }
           # An external monitor to the right; Hyprland places the "asdf"
           # workspaces on it (see hypr-workspace-monitor).
           {
             name = "external-output-default";
+            exec = [ (setDnd "enableDoNotDisturbIndefinitely") ];
             output = [
               {
                 search = "n/(DP-[1-9]|HDMI-[A-C]-[1-9])";
@@ -58,6 +65,7 @@
           # At home, put the laptop to the right of the Dell.
           {
             name = "home";
+            exec = [ (setDnd "disableDoNotDisturb") ];
             output = [
               {
                 search = [
