@@ -12,20 +12,20 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "nod-server";
-  version = "0.9.6";
+  version = "0.10.9";
 
   src = fetchFromGitHub {
     owner = "n8n-io";
     repo = "nod";
-    rev = "9c58eeb998ca4c5d4ee9f645d739303ed82c3c30";
-    hash = "sha256-PTI70VB+cOzDwxenxk258/PfpiRDkgDQOPUgdwGIhNo=";
+    rev = "3f8fcd767b60b8e60f6247f053eb1b2dbf6b85fd";
+    hash = "sha256-cQRmyHktb9Gwa4XHwju+3evhlJ+AgmEVW/kIw6OCxH8=";
   };
 
   pnpmDeps = fetchPnpmDeps {
     inherit (finalAttrs) pname version src;
     pnpm = pnpm_10;
     fetcherVersion = 3;
-    hash = "sha256-tMWbT1vt4r4QkJkpNMpwVPLiimdkgCkSlXElG4kqk3k=";
+    hash = "sha256-tzo7r61pXfpONj+D1ODZM3Do7cN9/prl/5Slq26wpyg=";
   };
 
   nativeBuildInputs = [

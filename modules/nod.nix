@@ -196,7 +196,8 @@ in
               restart = "unless-stopped";
               capabilities.ALL = false;
               volumes = [
-                "${cfg.dataDir}/workspace:/workspace"
+                # rslave: mounts made under it later (the notes) still reach the container.
+                "${cfg.dataDir}/workspace:/workspace:rslave"
                 "${cfg.dataDir}/workspace-tools:/home/node"
               ];
               command = [
@@ -339,6 +340,9 @@ in
         "postgresql.service"
         "nod-runtime-proxy.service"
       ];
+      # After a command fails in a way it can't clean up (e.g. no container), the server
+      # refuses every workspace command until it restarts.
+      partOf = [ "arion-nod.service" ];
       unitConfig.RequiresMountsFor = [ "${stateDir}/workspaces" ];
       environment = {
         NODE_ENV = "production";
@@ -358,7 +362,19 @@ in
       serviceConfig = {
         # The ETag is size + mtime, and every store file has mtime 1: after an update,
         # an index.html of the same size gets a 304 and clients load assets that are gone.
-        ExecStartPre = "${pkgs.coreutils}/bin/cp -r --no-preserve=mode ${cfg.package}/lib/nod/dist/web /run/nod/web";
+        ExecStartPre = [
+          "${pkgs.coreutils}/bin/cp -r --no-preserve=mode ${cfg.package}/lib/nod/dist/web /run/nod/web"
+          # Like upstream's depends_on: arion-nod is "started" while it still builds the images.
+          (pkgs.writeShellScript "nod-wait-for-sandboxes" ''
+            for container in ${workspaceContainer} ${browserContainer}; do
+              until [ "$(${lib.getExe pkgs.docker-client} container inspect -f '{{.State.Running}}' "$container" 2>/dev/null)" = true ]; do
+                sleep 2
+              done
+            done
+          '')
+        ];
+        # An update rebuilds both images first.
+        TimeoutStartSec = "15min";
         RuntimeDirectory = "nod";
         ExecStart = lib.getExe cfg.package;
         EnvironmentFile = cfg.environmentFile;

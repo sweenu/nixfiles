@@ -11,26 +11,19 @@
 
 let
   pname = "nod";
-  version = "0.9.6";
+  version = "0.10.9";
 
-  part =
-    n: hash:
-    fetchurl {
-      url = "https://github.com/n8n-io/nod/releases/download/nod-v${version}/nod-linux-x64.flatpak.part${n}";
-      inherit hash;
-    };
-
-  # Upstream's only Linux artifact is a Flatpak bundle, split to fit GitHub's 2 GiB asset
-  # limit. It can't be built from source in the sandbox: the runtime pack is a VM image
-  # assembled with Docker.
+  # Upstream's only Linux artifact is a Flatpak bundle. The runtime pack (Lima, a VM
+  # image assembled with Docker) isn't in it: the app downloads it to
+  # ~/.local/share/nod/runtime on first launch, checked against runtime-release.json.
   app = stdenvNoCC.mkDerivation {
     pname = "nod-app";
     inherit version;
 
-    srcs = [
-      (part "00" "sha256-OJZEz8UNJhYvb1oyYnpnbtBOyJ/L/rEQqSy5xMFG9kg=")
-      (part "01" "sha256-RkYIPJVzpM33UDYk+SmAofWht8dsxaCn1I2VpXPu/34=")
-    ];
+    src = fetchurl {
+      url = "https://github.com/n8n-io/nod/releases/download/nod-v${version}/nod-linux-x64.flatpak";
+      hash = "sha256-p4eOZsLBSy+JfhgG36Q1PWY3sAZ1UY0GSKzPQiXvhlM=";
+    };
 
     nativeBuildInputs = [
       ostree
@@ -42,9 +35,8 @@ let
 
     buildPhase = ''
       runHook preBuild
-      cat $srcs > nod.flatpak
       ostree init --repo=repo --mode=bare-user-only
-      ostree static-delta apply-offline --repo=repo nod.flatpak
+      ostree static-delta apply-offline --repo=repo $src
       commit=$(cd repo/objects && echo */*.commit)
       commit=''${commit%.commit}
       ostree checkout --repo=repo -U "''${commit/\//}" checkout

@@ -22,6 +22,14 @@ in
     };
   };
 
+  # The browser console.warn()s a diagnostic per command, which docker files as err.
+  services.journal-brief.settings.exclusions = [
+    {
+      CONTAINER_NAME = [ "nod-browser-main" ];
+      MESSAGE = [ "/.*\"outcome\":\"completed\".*/" ];
+    }
+  ];
+
   # Conversations, memory, schedules and the encrypted credentials are in
   # PostgreSQL, already covered by postgresqlBackup. This is the rest: the
   # integration identity, transcripts and keys, plus the sandboxes' files and
