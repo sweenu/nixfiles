@@ -4,7 +4,6 @@
   imports = [ inputs.nix-flatpak.nixosModules.nix-flatpak ];
 
   services = {
-    joycond.enable = true;
     flatpak = {
       enable = true;
       # The GeForce NOW runtime comes from flathub, so it must stay listed.
